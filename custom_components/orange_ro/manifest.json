@@ -1,0 +1,18 @@
+{
+  "domain": "orange_ro",
+  "name": "Orange Romania (My Orange)",
+  "codeowners": [
+    "@mbaciu"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "webhook"
+  ],
+  "documentation": "https://github.com/mbaciu/ha-orange-ro",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mbaciu/ha-orange-ro/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

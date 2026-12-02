@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Orange Romania (My Orange)",
+        "description": "With the HA Session Bridge browser extension leave the Cookie field empty: after you log in to My Orange the extension sends the session by itself. Without the extension: My Orange's login needs Google reCAPTCHA and a verification code, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'userData', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the My Orange tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "My Orange cookies (Cookie header)",
+          "payment_code": "Payment code (only if the account has several places)"
+        }
+      },
+      "reconfigure": {
+        "title": "New My Orange session",
+        "description": "My Orange's login needs Google reCAPTCHA and a verification code, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'userData', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the My Orange tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "My Orange cookies (Cookie header)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "My Orange session ended",
+        "description": "My Orange's login needs Google reCAPTCHA and a verification code, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'userData', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the My Orange tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "My Orange cookies (Cookie header)"
+        }
+      }
+    },
+    "error": {
+      "cookies_format": "That doesn't look like a Cookie header (name=value; name=value).",
+      "session_invalid": "My Orange refused these cookies (expired or incomplete). Log in again and copy the whole Cookie header.",
+      "payment_code": "The account has several consumption places: enter the customer number of the one you want.",
+      "cannot_connect": "Could not reach My Orange."
+    },
+    "abort": {
+      "already_configured": "This customer number is already added.",
+      "reauth_successful": "Session connected.",
+      "reconfigure_successful": "Session connected."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "amount_due": {
+        "name": "Amount to pay"
+      },
+      "next_due_date": {
+        "name": "Next due date"
+      },
+      "latest_invoice": {
+        "name": "Latest invoice"
+      },
+      "paid_this_year": {
+        "name": "Paid this year"
+      },
+      "next_invoice": {
+        "name": "Next invoice"
+      },
+      "data_remaining": {
+        "name": "Data remaining"
+      },
+      "account": {
+        "name": "Customer number"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "Payment due"
+      },
+      "overdue": {
+        "name": "Payment overdue"
+      },
+      "portal_session": {
+        "name": "My Orange session"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Orange Romania",
+        "description": "Address for the HA Session Bridge browser extension (keep it private): {bridge_url}",
+        "data": {
+          "link_base_url": "Base URL",
+          "browser_panel": "Home Assistant browser page (default /app/db21ed7f_chromium)"
+        }
+      }
+    }
+  }
+}
