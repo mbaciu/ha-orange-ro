@@ -29,6 +29,8 @@ from yarl import URL
 from .const import API, ROOT
 
 _LOGGER = logging.getLogger(__name__)
+LOGIN_PATH = "/accounts/login"  # the login form: login-user, login, ...
+LOGIN_FORM_MARK = 'type="password"'
 _HEADERS = {"Accept": "application/json, text/plain, */*", "Referer": f"{ROOT}/myaccount/reshape/",
             "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0 Safari/537.36"}
 
@@ -192,27 +194,61 @@ class PpcClient:
     def set_cookies(self, cookies: str) -> None:
         self._session.cookie_jar.update_cookies(parse_cookies(cookies), URL(ROOT + "/"))
 
-    async def _get(self, path: str, *, raw: bool = False) -> Any:
+    async def _get(self, path: str, *, raw: bool = False, _retry: bool = True) -> Any:
         url = path if path.startswith("http") else f"{API}/{path}"
         try:
             async with self._session.get(url, headers=_HEADERS, allow_redirects=False) as resp:
-                if resp.status in (301, 302, 303, 307, 401, 403):
+                if resp.status in (301, 302, 303, 307, 308) and _retry:
+                    location = resp.headers.get("Location", "")
+                elif resp.status in (301, 302, 303, 307, 308, 401, 403):
                     raise PpcSessionExpired(f"{path}: HTTP {resp.status}")
-                if resp.status >= 400:
-                    raise PpcError(f"{path}: HTTP {resp.status}")
-                if raw:
-                    return await resp.read(), resp.headers.get("Content-Type", "")
-                text = await resp.text()
+                else:
+                    location = None
+                    if resp.status >= 400:
+                        raise PpcError(f"{path}: HTTP {resp.status}")
+                    if raw:
+                        return await resp.read(), resp.headers.get("Content-Type", "")
+                    text = await resp.text()
         except PpcError:
             raise
         except (aiohttp.ClientError, TimeoutError) as err:
             raise PpcError(f"{path}: {err}") from err
+        if location is not None:
+            # My Orange renews a lapsed account session through its login service (SSO) with
+            # redirects, as in a browser. Follow them on www.orange.ro only, keep the renewed
+            # cookies, then ask again once. Ending on the login form = really logged out.
+            await self._renew(url, location)
+            return await self._get(path, raw=raw, _retry=False)
         if text.lstrip().startswith("<"):
             raise PpcSessionExpired(f"{path}: got the login page")
         try:
             return json.loads(text)
         except ValueError as err:
             raise PpcError(f"{path}: not JSON") from err
+
+    async def _renew(self, start: str, location: str) -> None:
+        hops: list[str] = []
+        current = URL(start)
+        for _ in range(8):
+            if not location:
+                break
+            nxt = current.join(URL(location))
+            hops.append(nxt.path)
+            if nxt.host != URL(ROOT).host:
+                raise PpcSessionExpired(f"renewal left www.orange.ro ({nxt.host})")
+            if LOGIN_PATH in nxt.path.lower():
+                raise PpcSessionExpired("renewal ended on the login form: " + " > ".join(hops))
+            try:
+                async with self._session.get(nxt, headers={**_HEADERS, "Accept": "text/html,application/json,*/*"},
+                                             allow_redirects=False) as resp:
+                    body = await resp.text(errors="ignore") if resp.status < 300 else ""
+                    location = resp.headers.get("Location", "") if resp.status in (301, 302, 303, 307, 308) else ""
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise PpcError(f"renewal: {err}") from err
+            if not location and LOGIN_FORM_MARK in body:
+                raise PpcSessionExpired("renewal ended on the login form: " + " > ".join(hops))
+            current = nxt
+        _LOGGER.info("My Orange session renewed through %s", " > ".join(hops) or "-")
 
     async def check(self) -> dict[str, Any]:
         body = await self._get("userData")
