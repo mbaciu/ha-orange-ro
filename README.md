@@ -6,6 +6,12 @@ Amount to pay, due date, invoices (with PDFs), paid this year, next bill date an
 Not affiliated with Orange Romania. It reads the same JSON the My Orange web app reads, with a session
 **you** opened.
 
+## Install
+**Settings → Marketplace → Add from link** → paste `https://github.com/mbaciu/ha-orange-ro` → install → restart
+Home Assistant. (Before Home Assistant 2026.12: HACS → ⋮ → Custom repositories, type *Integration*.)
+Then add **Orange Romania** under Settings → Devices & services and follow the sign-in steps below.
+Updates appear in the Marketplace with their release notes.
+
 ## Signing in: you log in, Home Assistant does the rest
 
 My Orange's login needs Google reCAPTCHA Enterprise, client-side encrypted credentials and an SMS/e-mail code, so this integration **never logs in by itself
